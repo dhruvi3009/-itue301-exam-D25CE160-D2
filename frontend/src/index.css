@@ -1,27 +1,34 @@
 :root {
-  --bg-canvas: #f4fafa;
+  --baltic-blue: #05668d;
+  --teal: #028090;
+  --verdigris: #00a896;
+  --mint-leaf: #02c39a;
+  --cream: #f0f3bd;
+
+  --bg-canvas: #f4f9f8;
   --bg-surface: #ffffff;
-  --bg-subtle: #e4f5f2;
-  --border: #d2e6e5;
-  --border-strong: #9fd0cb;
-  --text-primary: #0a1f24;
-  --text-secondary: #415f66;
-  --text-muted: #658288;
-  --teal-900: #053230;
-  --teal-800: #064844;
-  --teal-700: #0a6b63;
-  --teal-600: #0d857a;
-  --teal-500: #14b8a6;
-  --teal-100: #d5f5ef;
-  --sky-600: #0284c7;
-  --sky-100: #e0f2fe;
-  --emerald-600: #059669;
+  --bg-subtle: #e3f5f2;
+  --border: #cde4e3;
+  --border-strong: #8fd2c9;
+  --text-primary: #062a38;
+  --text-secondary: #2e5968;
+  --text-muted: #5b7e8a;
+  --teal-900: #044a68;
+  --teal-800: var(--baltic-blue);
+  --teal-700: var(--teal);
+  --teal-600: var(--verdigris);
+  --teal-500: var(--mint-leaf);
+  --teal-100: #d5f6ee;
+  --sky-600: var(--baltic-blue);
+  --sky-100: #dff1f7;
+  --cream-soft: #fafbe3;
+  --emerald-600: var(--verdigris);
   --coral-600: #dc2626;
   --coral-100: #fee2e2;
   --ease-spring: cubic-bezier(0.22, 1, 0.36, 1);
-  --shadow-sm: 0 4px 14px rgba(6, 72, 68, 0.05);
-  --shadow-md: 0 18px 40px rgba(10, 107, 99, 0.11);
-  --shadow-lg: 0 26px 60px rgba(5, 50, 48, 0.22);
+  --shadow-sm: 0 4px 14px rgba(5, 102, 141, 0.06);
+  --shadow-md: 0 18px 40px rgba(2, 128, 144, 0.12);
+  --shadow-lg: 0 26px 60px rgba(5, 102, 141, 0.22);
   --radius-sm: 10px;
   --radius-md: 18px;
   --radius-lg: 26px;
@@ -40,8 +47,9 @@ html {
 body {
   font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   background:
-    radial-gradient(circle at 8% 0%, #d5f4ee 0%, transparent 38%),
-    radial-gradient(circle at 92% 18%, #dff1fb 0%, transparent 34%),
+    radial-gradient(circle at 8% 0%, rgba(2, 195, 154, 0.16) 0%, transparent 40%),
+    radial-gradient(circle at 92% 14%, rgba(240, 243, 189, 0.55) 0%, transparent 36%),
+    radial-gradient(circle at 80% 85%, rgba(5, 102, 141, 0.08) 0%, transparent 40%),
     var(--bg-canvas);
   color: var(--text-primary);
   min-height: 100vh;
@@ -299,7 +307,7 @@ body {
   width: 8px;
   height: 8px;
   border-radius: 999px;
-  background: #34d399;
+  background: var(--cream);
   display: inline-block;
   animation: pulseBeacon 2.2s infinite;
 }
@@ -394,13 +402,13 @@ body {
 }
 
 .btn-light {
-  background: #ffffff;
-  color: var(--teal-900);
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.1);
+  background: var(--cream);
+  color: var(--baltic-blue);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.12);
 }
 
 .btn-light:hover {
-  background: var(--teal-100);
+  background: #ffffff;
   transform: translateY(-2px);
 }
 
@@ -533,7 +541,7 @@ body {
   justify-content: space-between;
   padding: 1.05rem 1.3rem;
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #dcf5f0 0%, #eff8ff 100%);
+  background: linear-gradient(135deg, rgba(2, 195, 154, 0.14) 0%, var(--cream-soft) 100%);
   border: 1px solid var(--border-strong);
   gap: 1rem;
   flex-wrap: wrap;
@@ -588,7 +596,13 @@ body {
 }
 
 .hero-panel {
-  background: linear-gradient(140deg, var(--teal-900) 0%, var(--teal-700) 48%, #0e9488 85%, #0284c7 125%);
+  background: linear-gradient(
+    140deg,
+    var(--baltic-blue) 0%,
+    var(--teal) 48%,
+    var(--verdigris) 86%,
+    var(--mint-leaf) 122%
+  );
   color: #ffffff;
   border-radius: var(--radius-lg);
   padding: 2.4rem;
@@ -614,7 +628,7 @@ body {
   height: 240px;
   top: -70px;
   right: -60px;
-  background: radial-gradient(circle, rgba(52, 211, 153, 0.28), transparent 70%);
+  background: radial-gradient(circle, rgba(240, 243, 189, 0.34), transparent 70%);
 }
 
 .hero-orb-2 {
@@ -622,7 +636,7 @@ body {
   height: 190px;
   bottom: -55px;
   left: -40px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.24), transparent 70%);
+  background: radial-gradient(circle, rgba(2, 195, 154, 0.32), transparent 70%);
   animation-delay: -3.5s;
 }
 
@@ -830,8 +844,9 @@ body {
   margin-top: 0.78rem;
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--teal-800);
-  background: var(--bg-subtle);
+  color: var(--baltic-blue);
+  background: var(--cream-soft);
+  border: 1px solid #e3e7a4;
   padding: 0.24rem 0.7rem;
   border-radius: 999px;
 }
@@ -941,7 +956,12 @@ body {
 /* Final CTA Banner */
 .cta-banner {
   margin-top: 4.25rem;
-  background: linear-gradient(135deg, var(--teal-900) 0%, var(--teal-700) 55%, var(--sky-600) 120%);
+  background: linear-gradient(
+    135deg,
+    var(--baltic-blue) 0%,
+    var(--teal) 52%,
+    var(--verdigris) 100%
+  );
   color: #ffffff;
   border-radius: var(--radius-lg);
   padding: 2.5rem;
