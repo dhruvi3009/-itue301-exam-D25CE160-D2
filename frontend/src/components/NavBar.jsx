@@ -26,7 +26,7 @@ export default function NavBar() {
 
         <nav className="nav-links" aria-label="Primary Navigation">
           <Link to="/" className={isActive('/')}>
-            {token ? 'Home' : 'Home & Sign In'}
+            {token ? 'Home' : 'Sign In'}
           </Link>
           {token && (
             <>
