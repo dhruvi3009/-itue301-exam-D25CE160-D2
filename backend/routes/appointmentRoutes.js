@@ -4,6 +4,7 @@ const Doctor = require('../models/Doctor');
 const authGuard = require('../middleware/authGuard');
 const authorize = require('../middleware/authorize');
 const validateAppointment = require('../middleware/validateAppointment');
+const appointmentEvents = require('../events/appointmentEvents');
 
 const router = express.Router();
 
@@ -51,7 +52,7 @@ router.post('/', authGuard, authorize('patient'), validateAppointment, async (re
     // (d) Generate unique appointmentNo
     const appointmentNo = `MS${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
 
-    // (e) Save and return 201
+    // (e) Save, emit background reminder event, and return 201 immediately
     const appointment = await Appointment.create({
       appointmentNo,
       patientId: req.user.id,
@@ -61,6 +62,13 @@ router.post('/', authGuard, authorize('patient'), validateAppointment, async (re
       visitType,
       fee,
       status: 'booked',
+    });
+
+    appointmentEvents.emit('appointment-booked', {
+      appointmentNo: appointment.appointmentNo,
+      doctorName: doctor.name,
+      date: appointment.date,
+      timeSlot: appointment.timeSlot,
     });
 
     return res.status(201).json({

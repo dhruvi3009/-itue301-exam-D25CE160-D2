@@ -10,12 +10,15 @@ const authRoutes = require('./routes/authRoutes');
 const doctorRoutes = require('./routes/doctorRoutes');
 const appointmentRoutes = require('./routes/appointmentRoutes');
 
+require('./listeners/reminderListener');
+
 const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(
   cors({
     origin: process.env.CLIENT_URL || 'http://localhost:5173',
+    exposedHeaders: ['X-Cache'],
   })
 );
 app.use(express.json());
