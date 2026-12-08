@@ -1,42 +1,132 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { apiRequest } from '../utils/api';
+
+const SERVICES = [
+  {
+    code: 'CD',
+    title: 'Cardiology & Heart Care',
+    desc: 'Preventive ECG evaluations, blood pressure management, and specialist consultations.',
+    tag: 'In-Person & Video',
+  },
+  {
+    code: 'GM',
+    title: 'General Medicine',
+    desc: 'Same-day primary care, fever clinics, chronic care follow-ups, and prescriptions.',
+    tag: 'Morning Slots',
+  },
+  {
+    code: 'OR',
+    title: 'Orthopedics & Joint Care',
+    desc: 'Sports injury assessments, spine consultations, and mobility recovery plans.',
+    tag: 'Specialist Clinic',
+  },
+  {
+    code: 'DM',
+    title: 'Dermatology & Skin',
+    desc: 'Clinical dermatology, allergy screening, and remote video skin follow-ups.',
+    tag: '20% Video Off',
+  },
+  {
+    code: 'VC',
+    title: 'HD Video Consultations',
+    desc: 'Consult your specialist remotely at 80% of the standard clinic fee.',
+    tag: 'Instant Savings',
+  },
+  {
+    code: 'VT',
+    title: 'Live Visit Tracking',
+    desc: 'Follow your appointment through booked, checked-in, consultation, and completed.',
+    tag: 'Real-Time Status',
+  },
+];
 
 const STEPS = [
   {
     num: '01',
-    title: 'Choose a Specialist',
-    desc: 'Browse real-time doctor availability and transparent consultation fees before booking.',
+    title: 'Select Your Specialist',
+    desc: 'View real-time doctor availability and transparent in-person vs video fees.',
   },
   {
     num: '02',
-    title: 'Lock Your 30-Min Slot',
-    desc: 'Reserve an in-person or video visit between 09:00 and 12:30 with zero double-bookings.',
+    title: 'Reserve a 30-Min Slot',
+    desc: 'Pick any open slot from 09:00 to 12:30 with automated conflict protection.',
   },
   {
     num: '03',
-    title: 'Track Visit Progress',
-    desc: 'Follow live stages from booked and checked-in through consultation and completion.',
+    title: 'Arrive or Join Video',
+    desc: 'Track visit status online and cancel anytime before check-in if plans change.',
+  },
+];
+
+const WHY_US = [
+  {
+    title: 'Zero Double-Bookings',
+    desc: 'Server-side slot locking verifies doctor, UTC date, and timeSlot before confirming.',
+  },
+  {
+    title: 'Fast Morning-Rush Lookup',
+    desc: 'Frequently read specialist schedules are cached in-memory for instant page loads.',
+  },
+  {
+    title: 'Non-Blocking Reminders',
+    desc: 'Bookings confirm immediately while SMS reminders dispatch asynchronously.',
+  },
+];
+
+const TESTIMONIALS = [
+  {
+    name: 'Aarav Patel',
+    visit: 'General Medicine · Video',
+    quote: 'Booked the 09:30 slot in under a minute and saved 20% automatically on the video visit.',
+  },
+  {
+    name: 'Neha Sharma',
+    visit: 'Cardiology · In-Person',
+    quote: 'No phone wait or register mix-ups. My appointment number arrived immediately.',
+  },
+  {
+    name: 'Riya Deshmukh',
+    visit: 'Orthopedics · In-Person',
+    quote: 'Seeing live status move from booked to checked-in kept our waiting time predictable.',
+  },
+  {
+    name: 'Karan Joshi',
+    visit: 'General Medicine · In-Person',
+    quote: 'Cancelled my morning slot with one click when my schedule shifted—super smooth.',
+  },
+  {
+    name: 'Meera Trivedi',
+    visit: 'Cardiology · Video',
+    quote: 'Clear fee preview before confirming and easy filtering across past visits.',
   },
 ];
 
 const FAQS = [
   {
     q: 'How is the video consultation fee calculated?',
-    a: 'Video consultations receive an automatic 20% discount on the specialist’s base consultation fee, rounded to the nearest rupee.',
+    a: 'Video consultations are automatically priced at 80% of the specialist’s consultationFee, rounded to the nearest rupee (e.g., ₹500 becomes ₹400).',
   },
   {
     q: 'Can two patients book the same doctor and time slot?',
-    a: 'No. MediSlot enforces server-side slot locking per doctor, date, and 30-minute time slot so double-bookings are rejected immediately.',
+    a: 'No. MediSlot enforces a server-side clash check on doctorId, UTC midnight date, and timeSlot, returning 409 Conflict if the slot is already active.',
+  },
+  {
+    q: 'What are the available clinic time slots?',
+    a: 'Morning appointments operate in 30-minute windows: 09:00, 09:30, 10:00, 10:30, 11:00, 11:30, 12:00, and 12:30.',
   },
   {
     q: 'When can I cancel an appointment?',
-    a: 'You can cancel any appointment directly from My Appointments while its status is still booked. Cancelled slots immediately reopen for other patients.',
+    a: 'Patients can cancel their own appointment anytime while its status is booked. Once checked-in or completed, cancellation is locked.',
   },
   {
-    q: 'What are the clinic consultation hours?',
-    a: 'Morning clinic slots run every 30 minutes from 09:00 through 12:30 across all specialities.',
+    q: 'Does a cancelled slot become available again?',
+    a: 'Yes. Cancelled appointments do not block the slot, so another patient can immediately reserve that doctor and time.',
+  },
+  {
+    q: 'How do doctors manage clinic availability and patient flow?',
+    a: 'Doctors sign in to access the lazy-loaded Doctor Panel and move visits forward sequentially: booked → checked-in → in-consultation → completed.',
   },
 ];
 
@@ -51,7 +141,7 @@ function getInitials(name = '') {
 }
 
 export default function LoginPage() {
-  const { token, role, login } = useAuth();
+  const { user, token, role, login } = useAuth();
   const navigate = useNavigate();
 
   const [mode, setMode] = useState('login');
@@ -64,6 +154,7 @@ export default function LoginPage() {
   const [successMsg, setSuccessMsg] = useState('');
 
   const [doctors, setDoctors] = useState([]);
+  const [slideIdx, setSlideIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
 
   useEffect(() => {
@@ -80,9 +171,7 @@ export default function LoginPage() {
     };
   }, []);
 
-  if (token) {
-    return <Navigate to={role === 'doctor' ? '/doctor' : '/book'} replace />;
-  }
+  const featuredDoctor = doctors.length > 0 ? doctors[slideIdx % doctors.length] : null;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -125,170 +214,313 @@ export default function LoginPage() {
 
   return (
     <div>
+      {/* 1. Hero + Interactive Doctor Slider + Auth Card */}
       <section className="auth-wrapper">
         <div className="hero-panel">
           <div>
             <span className="hero-kicker">MediSlot Multi-Speciality Clinic</span>
-            <h1>Modern Care, Booked Without the Morning Rush.</h1>
+            <h1>Precision Clinic Scheduling, Zero Waitlist Chaos.</h1>
             <p>
-              Replace paper appointment registers with real-time specialist availability, instant
-              slot locking, transparent video pricing, and live visit tracking.
+              Book verified specialists in seconds, lock conflict-free 30-minute slots, save 20% on
+              video consultations, and track every stage of your clinic visit.
             </p>
             <div className="hero-cta-row">
-              <a href="#auth-card" className="btn btn-light">
-                Patient &amp; Doctor Portal
+              <a href={token ? undefined : '#auth-card'} onClick={() => token && navigate('/book')} className="btn btn-light">
+                {token ? 'Book an Appointment' : 'Book a Slot Now'}
               </a>
               <a href="#specialists" className="btn btn-ghost-light">
-                Meet Our Specialists
+                Explore Specialists
               </a>
             </div>
           </div>
 
-          <div className="hero-metrics">
-            <div className="metric-tile">
-              <div className="metric-val mono">09:00–12:30</div>
-              <div className="metric-lbl">Daily 30-min clinic slots</div>
+          {featuredDoctor && (
+            <div className="hero-slider-card">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+                <div className="doc-avatar" style={{ background: 'rgba(255,255,255,0.22)' }}>
+                  {getInitials(featuredDoctor.name)}
+                </div>
+                <div>
+                  <div style={{ fontWeight: 800, fontSize: '1rem' }}>{featuredDoctor.name}</div>
+                  <div style={{ fontSize: '0.82rem', opacity: 0.9 }}>
+                    {featuredDoctor.specialization} ·{' '}
+                    <span className="mono">₹{featuredDoctor.consultationFee}</span> ·{' '}
+                    {featuredDoctor.isAvailable ? 'Available Today' : 'Unavailable'}
+                  </div>
+                </div>
+              </div>
+              <div className="slider-controls">
+                <button
+                  type="button"
+                  aria-label="Previous doctor"
+                  className="slider-btn"
+                  onClick={() =>
+                    setSlideIdx((prev) => (prev - 1 + doctors.length) % doctors.length)
+                  }
+                >
+                  ←
+                </button>
+                <button
+                  type="button"
+                  aria-label="Next doctor"
+                  className="slider-btn"
+                  onClick={() => setSlideIdx((prev) => (prev + 1) % doctors.length)}
+                >
+                  →
+                </button>
+              </div>
             </div>
-            <div className="metric-tile">
-              <div className="metric-val mono">20% Off</div>
-              <div className="metric-lbl">Video consultation visits</div>
-            </div>
-            <div className="metric-tile">
-              <div className="metric-val mono">Zero</div>
-              <div className="metric-lbl">Double-booked slots</div>
-            </div>
-          </div>
+          )}
         </div>
 
         <div id="auth-card" className="card elevated-card">
-          <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.15rem' }}>
-            <button
-              type="button"
-              className={`btn btn-sm ${mode === 'login' ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => {
-                setMode('login');
-                setError('');
-              }}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              className={`btn btn-sm ${mode === 'register' ? 'btn-primary' : 'btn-outline'}`}
-              onClick={() => {
-                setMode('register');
-                setError('');
-                setSuccessMsg('');
-              }}
-            >
-              Patient Register
-            </button>
-          </div>
-
-          <h2 className="page-title" style={{ fontSize: '1.45rem' }}>
-            {mode === 'login' ? 'Sign in to MediSlot' : 'Create Patient Account'}
-          </h2>
-          <p className="page-subtitle" style={{ marginBottom: '1.2rem' }}>
-            {mode === 'login'
-              ? 'Access patient booking or the doctor consultation console.'
-              : 'Register as a patient to book and track clinic appointments.'}
-          </p>
-
-          {successMsg && (
-            <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
-              {successMsg}
+          {token ? (
+            <div style={{ display: 'grid', gap: '1rem', height: '100%', alignContent: 'center' }}>
+              <span className="section-kicker" style={{ width: 'fit-content' }}>
+                Active Session · {role}
+              </span>
+              <h2 className="page-title" style={{ fontSize: '1.5rem' }}>
+                Welcome back, {user?.name || 'Patient'}
+              </h2>
+              <p className="page-subtitle">
+                You are signed in to MediSlot. Jump straight to booking or track your visits.
+              </p>
+              <div style={{ display: 'grid', gap: '0.7rem', marginTop: '0.4rem' }}>
+                <Link to="/book" className="btn btn-primary">
+                  Book New Appointment
+                </Link>
+                <Link to="/my-appointments" className="btn btn-outline">
+                  View My Appointments
+                </Link>
+                {role === 'doctor' && (
+                  <Link to="/doctor" className="btn btn-outline">
+                    Open Doctor Console
+                  </Link>
+                )}
+              </div>
             </div>
-          )}
-          {error && (
-            <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
-              {error}
-            </div>
-          )}
+          ) : (
+            <>
+              <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.1rem' }}>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${mode === 'login' ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={() => {
+                    setMode('login');
+                    setError('');
+                  }}
+                >
+                  Sign In
+                </button>
+                <button
+                  type="button"
+                  className={`btn btn-sm ${mode === 'register' ? 'btn-primary' : 'btn-outline'}`}
+                  onClick={() => {
+                    setMode('register');
+                    setError('');
+                    setSuccessMsg('');
+                  }}
+                >
+                  Patient Register
+                </button>
+              </div>
 
-          <form onSubmit={handleSubmit} className="form-grid">
-            {mode === 'register' && (
-              <>
+              <h2 className="page-title" style={{ fontSize: '1.45rem' }}>
+                {mode === 'login' ? 'Sign in to MediSlot' : 'Create Patient Account'}
+              </h2>
+              <p className="page-subtitle" style={{ marginBottom: '1.15rem' }}>
+                {mode === 'login'
+                  ? 'Access patient booking or the doctor consultation console.'
+                  : 'Register as a patient to book and track clinic appointments.'}
+              </p>
+
+              {successMsg && (
+                <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
+                  {successMsg}
+                </div>
+              )}
+              {error && (
+                <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
+                  {error}
+                </div>
+              )}
+
+              <form onSubmit={handleSubmit} className="form-grid">
+                {mode === 'register' && (
+                  <>
+                    <div className="field">
+                      <label htmlFor="reg-name">Full Name</label>
+                      <input
+                        id="reg-name"
+                        type="text"
+                        className="input"
+                        placeholder="Aarav Patel"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="reg-phone">10-Digit Phone</label>
+                      <input
+                        id="reg-phone"
+                        type="tel"
+                        className="input"
+                        placeholder="9876543210"
+                        pattern="[0-9]{10}"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        required
+                      />
+                    </div>
+                  </>
+                )}
+
                 <div className="field">
-                  <label htmlFor="reg-name">Full Name</label>
+                  <label htmlFor="login-email">Email Address</label>
                   <input
-                    id="reg-name"
-                    type="text"
+                    id="login-email"
+                    type="email"
                     className="input"
-                    placeholder="Aarav Patel"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    placeholder="patient@medislot.in"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
                     required
                   />
                 </div>
+
                 <div className="field">
-                  <label htmlFor="reg-phone">10-Digit Phone</label>
+                  <label htmlFor="login-password">Password</label>
                   <input
-                    id="reg-phone"
-                    type="tel"
+                    id="login-password"
+                    type="password"
                     className="input"
-                    placeholder="9876543210"
-                    pattern="[0-9]{10}"
-                    value={phone}
-                    onChange={(e) => setPhone(e.target.value)}
+                    placeholder="Enter your password"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
                     required
                   />
                 </div>
-              </>
-            )}
 
-            <div className="field">
-              <label htmlFor="login-email">Email Address</label>
-              <input
-                id="login-email"
-                type="email"
-                className="input"
-                placeholder="patient@medislot.in"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-
-            <div className="field">
-              <label htmlFor="login-password">Password</label>
-              <input
-                id="login-password"
-                type="password"
-                className="input"
-                placeholder="Enter your password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={submitting}
-              style={{ marginTop: '0.3rem' }}
-            >
-              {submitting
-                ? 'Please wait…'
-                : mode === 'login'
-                ? 'Sign In'
-                : 'Create Patient Account'}
-            </button>
-          </form>
+                <button
+                  type="submit"
+                  className="btn btn-primary"
+                  disabled={submitting}
+                  style={{ marginTop: '0.25rem' }}
+                >
+                  {submitting
+                    ? 'Please wait…'
+                    : mode === 'login'
+                    ? 'Sign In'
+                    : 'Create Patient Account'}
+                </button>
+              </form>
+            </>
+          )}
         </div>
       </section>
 
+      {/* 2. About Section with Trust Metrics */}
+      <section id="about" className="section-block card">
+        <div className="about-grid">
+          <div>
+            <span className="section-kicker">About MediSlot</span>
+            <h2 className="section-heading">Built to Eliminate Paper Register Bottlenecks</h2>
+            <p className="section-lead">
+              MediSlot unifies patient self-service booking, doctor queue progression, and
+              high-speed cached specialist discovery so morning clinic hours run smoothly.
+            </p>
+          </div>
+          <div className="progress-stack">
+            <div>
+              <div className="progress-row-head">
+                <span>Conflict-Free Slot Reservation</span>
+                <span className="mono">100%</span>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill" style={{ width: '100%' }} />
+              </div>
+            </div>
+            <div>
+              <div className="progress-row-head">
+                <span>Cached Doctor Directory Speedup</span>
+                <span className="mono">92%</span>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill" style={{ width: '92%' }} />
+              </div>
+            </div>
+            <div>
+              <div className="progress-row-head">
+                <span>Patient Status Transparency</span>
+                <span className="mono">98%</span>
+              </div>
+              <div className="progress-track">
+                <div className="progress-fill" style={{ width: '98%' }} />
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Services Section (6 Multi-Speciality Cards) */}
+      <section id="services" className="section-block">
+        <div className="section-header-row">
+          <div>
+            <span className="section-kicker">Medical Services</span>
+            <h2 className="section-heading">Multi-Speciality Care Under One Roof</h2>
+          </div>
+        </div>
+        <div className="grid-3">
+          {SERVICES.map((srv) => (
+            <article key={srv.title} className="service-card">
+              <div className="icon-badge mono">{srv.code}</div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                {srv.title}
+              </h3>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{srv.desc}</p>
+              <span className="service-tag">{srv.tag}</span>
+            </article>
+          ))}
+        </div>
+      </section>
+
+      {/* 4. How It Works (3-Step Journey) */}
+      <section className="section-block">
+        <span className="section-kicker">How It Works</span>
+        <h2 className="section-heading">Three Simple Steps to Your Consultation</h2>
+        <div className="grid-3" style={{ marginTop: '1.25rem' }}>
+          {STEPS.map((step) => (
+            <div key={step.num} className="step-card">
+              <div className="icon-badge mono">{step.num}</div>
+              <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.35rem' }}>
+                {step.title}
+              </h3>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{step.desc}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 5. Doctors / Specialists Section */}
       {doctors.length > 0 && (
         <section id="specialists" className="section-block">
-          <span className="section-kicker">Our Specialists</span>
-          <h2 className="section-heading">Trusted Clinic Doctors</h2>
-          <p className="section-lead">
-            Live specialist roster served via cached API endpoints for fast morning-rush lookup.
-          </p>
+          <div className="section-header-row">
+            <div>
+              <span className="section-kicker">Our Specialists</span>
+              <h2 className="section-heading">Clinic Doctors &amp; Consultation Fees</h2>
+              <p className="section-lead">
+                Live specialist availability fetched from the clinic directory.
+              </p>
+            </div>
+            <Link to={token ? '/book' : '/'} className="btn btn-outline btn-sm">
+              Book Appointment →
+            </Link>
+          </div>
 
           <div className="grid-4">
             {doctors.map((doc) => (
-              <div key={doc._id} className="doc-showcase-card">
+              <article key={doc._id} className="doc-showcase-card">
                 <div
                   style={{
                     display: 'flex',
@@ -321,48 +553,101 @@ export default function LoginPage() {
                     ₹{doc.consultationFee} / ₹{Math.round(doc.consultationFee * 0.8)}
                   </span>
                 </div>
-              </div>
+              </article>
             ))}
           </div>
         </section>
       )}
 
+      {/* 6. Why Choose Us */}
       <section className="section-block">
-        <span className="section-kicker">How It Works</span>
-        <h2 className="section-heading">Three Simple Steps to Your Visit</h2>
-        <div className="grid-3">
-          {STEPS.map((step) => (
-            <div key={step.num} className="step-card">
-              <div className="step-badge mono">{step.num}</div>
+        <span className="section-kicker">Why Choose MediSlot</span>
+        <h2 className="section-heading">Engineered for Clinic Reliability</h2>
+        <div className="grid-3" style={{ marginTop: '1.25rem' }}>
+          {WHY_US.map((item) => (
+            <div key={item.title} className="feature-card">
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.35rem' }}>
-                {step.title}
+                {item.title}
               </h3>
-              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{step.desc}</p>
+              <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)' }}>{item.desc}</p>
             </div>
           ))}
         </div>
       </section>
 
+      {/* 7. Patient Testimonials */}
       <section className="section-block">
-        <span className="section-kicker">Common Questions</span>
-        <h2 className="section-heading">Frequently Asked Questions</h2>
-        <div className="faq-list">
-          {FAQS.map((item, idx) => (
-            <div key={item.q} className="faq-item">
-              <button
-                type="button"
-                className="faq-trigger"
-                onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}
-              >
-                <span>{item.q}</span>
-                <span className="mono" style={{ color: 'var(--teal-700)' }}>
-                  {openFaq === idx ? '−' : '+'}
-                </span>
-              </button>
-              {openFaq === idx && <div className="faq-answer">{item.a}</div>}
-            </div>
+        <span className="section-kicker">Patient Stories</span>
+        <h2 className="section-heading">Trusted by Patients Across Specialities</h2>
+        <div className="testimonials-grid" style={{ marginTop: '1.25rem' }}>
+          {TESTIMONIALS.map((t) => (
+            <blockquote key={t.name} className="testimonial-card">
+              <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '0.9rem' }}>
+                “{t.quote}”
+              </p>
+              <footer style={{ fontSize: '0.82rem' }}>
+                <strong>{t.name}</strong>
+                <div style={{ color: 'var(--teal-700)', fontWeight: 600 }}>{t.visit}</div>
+              </footer>
+            </blockquote>
           ))}
         </div>
+      </section>
+
+      {/* 8. FAQ Section + Support CTA Card */}
+      <section id="faq" className="section-block">
+        <span className="section-kicker">Common Questions</span>
+        <h2 className="section-heading" style={{ marginBottom: '1.25rem' }}>
+          Frequently Asked Questions
+        </h2>
+        <div className="faq-layout">
+          <div className="faq-list">
+            {FAQS.map((item, idx) => (
+              <div key={item.q} className="faq-item">
+                <button
+                  type="button"
+                  className="faq-trigger"
+                  onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}
+                >
+                  <span>{item.q}</span>
+                  <span className="mono" style={{ color: 'var(--teal-700)' }}>
+                    {openFaq === idx ? '−' : '+'}
+                  </span>
+                </button>
+                {openFaq === idx && <div className="faq-answer">{item.a}</div>}
+              </div>
+            ))}
+          </div>
+
+          <aside className="card elevated-card">
+            <span className="section-kicker">Need Help?</span>
+            <h3 style={{ fontSize: '1.2rem', fontWeight: 800, marginBottom: '0.5rem' }}>
+              Clinic Reception Desk
+            </h3>
+            <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary)', marginBottom: '1rem' }}>
+              Morning consultations run 09:00 – 12:30. Sign in to reserve or manage your slot
+              online without waiting on hold.
+            </p>
+            <a href="#auth-card" className="btn btn-primary btn-sm">
+              Go to Patient Portal
+            </a>
+          </aside>
+        </div>
+      </section>
+
+      {/* 9. Final CTA Banner */}
+      <section className="cta-banner">
+        <div>
+          <h2 style={{ fontSize: '1.65rem', fontWeight: 800, marginBottom: '0.35rem' }}>
+            Ready to Book Your Clinic Visit?
+          </h2>
+          <p style={{ opacity: 0.9, fontSize: '0.94rem' }}>
+            Reserve an in-person or discounted video slot in seconds.
+          </p>
+        </div>
+        <Link to={token ? '/book' : '/'} className="btn btn-light">
+          {token ? 'Open Booking Form' : 'Sign In & Book'}
+        </Link>
       </section>
     </div>
   );

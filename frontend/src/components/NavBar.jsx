@@ -16,7 +16,7 @@ export default function NavBar() {
   return (
     <header className="navbar">
       <div className="navbar-inner">
-        <Link to={token ? '/book' : '/'} className="brand-link">
+        <Link to="/" className="brand-link">
           <div className="brand-mark">+</div>
           <div className="brand-text">
             <span className="brand-name">MediSlot</span>
@@ -25,11 +25,9 @@ export default function NavBar() {
         </Link>
 
         <nav className="nav-links" aria-label="Primary Navigation">
-          {!token && (
-            <Link to="/" className={isActive('/')}>
-              Sign In
-            </Link>
-          )}
+          <Link to="/" className={isActive('/')}>
+            {token ? 'Home' : 'Home & Sign In'}
+          </Link>
           {token && (
             <>
               <Link to="/book" className={isActive('/book')}>

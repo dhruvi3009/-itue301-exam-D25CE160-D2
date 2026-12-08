@@ -55,7 +55,7 @@ npm run build
 | Build Variant | Main JS Bundle File | Main JS Size | Gzip Size | Separate `DoctorPanel` Chunk |
 | --- | --- | --- | --- | --- |
 | Before `React.lazy` (Task 1 baseline) | `dist/assets/index-BKBXgTuu.js` | `276.10 kB` | `87.04 kB` | No (bundled into main JS) |
-| After `React.lazy + Suspense` (Task 2) | `dist/assets/index-DqRvqQjD.js` | `286.15 kB` | `89.64 kB` | Yes — `dist/assets/DoctorPanel-CGrBITLH.js` (`1.73 kB`, gzip `0.78 kB`) |
+| After `React.lazy + Suspense` (Task 2) | `dist/assets/index-DHZH_Hw8.js` | `295.92 kB` | `92.04 kB` | Yes — `dist/assets/DoctorPanel-CyR9aZYq.js` (`1.73 kB`, gzip `0.79 kB`) |
 
 > Note: `DoctorPanel` (`1.73 kB`) is emitted as an independent async chunk loaded only when `/doctor` is visited; the main bundle grew slightly between Task 1 and Task 2 due to adding `fetch` API integration, registration fields, and client-side filter controls.
 
