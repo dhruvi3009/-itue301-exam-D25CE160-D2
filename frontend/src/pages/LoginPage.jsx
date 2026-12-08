@@ -1,41 +1,62 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import { apiRequest } from '../utils/api';
 
 export default function LoginPage() {
   const { token, role, login } = useAuth();
   const navigate = useNavigate();
 
+  const [mode, setMode] = useState('login');
+  const [name, setName] = useState('');
+  const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [selectedRole, setSelectedRole] = useState('patient');
+  const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
 
   if (token) {
     return <Navigate to={role === 'doctor' ? '/doctor' : '/book'} replace />;
   }
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
+    setSuccessMsg('');
+    setSubmitting(true);
 
-    if (!email.trim() || !password.trim()) {
-      setError('Please enter both email and password.');
-      return;
+    try {
+      if (mode === 'register') {
+        const res = await apiRequest('/auth/register', {
+          method: 'POST',
+          body: {
+            name: name.trim(),
+            email: email.trim(),
+            password,
+            phone: phone.trim(),
+          },
+        });
+        setSuccessMsg(
+          res.message || 'Patient account registered! Please sign in with your credentials.'
+        );
+        setMode('login');
+        setPassword('');
+      } else {
+        const res = await apiRequest('/auth/login', {
+          method: 'POST',
+          body: { email: email.trim(), password },
+        });
+        const userObj = res.user || { email: email.trim(), role: res.role };
+        login(userObj, res.token);
+        const userRole = userObj.role || res.role;
+        navigate(userRole === 'doctor' ? '/doctor' : '/book');
+      }
+    } catch (err) {
+      setError(err.message || 'Authentication failed. Please try again.');
+    } finally {
+      setSubmitting(false);
     }
-
-    const displayName = email.split('@')[0] || 'Clinic User';
-    login(
-      {
-        id: `local-${selectedRole}`,
-        name: displayName.charAt(0).toUpperCase() + displayName.slice(1),
-        email: email.trim().toLowerCase(),
-        role: selectedRole,
-      },
-      `demo-jwt-token-${selectedRole}`
-    );
-
-    navigate(selectedRole === 'doctor' ? '/doctor' : '/book');
   };
 
   return (
@@ -64,13 +85,44 @@ export default function LoginPage() {
       </div>
 
       <div className="card elevated-card">
+        <div style={{ display: 'flex', gap: '0.5rem', marginBottom: '1.25rem' }}>
+          <button
+            type="button"
+            className={`btn btn-sm ${mode === 'login' ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => {
+              setMode('login');
+              setError('');
+            }}
+          >
+            Sign In
+          </button>
+          <button
+            type="button"
+            className={`btn btn-sm ${mode === 'register' ? 'btn-primary' : 'btn-outline'}`}
+            onClick={() => {
+              setMode('register');
+              setError('');
+              setSuccessMsg('');
+            }}
+          >
+            Patient Register
+          </button>
+        </div>
+
         <h2 className="page-title" style={{ fontSize: '1.45rem' }}>
-          Sign in to MediSlot
+          {mode === 'login' ? 'Sign in to MediSlot' : 'Create Patient Account'}
         </h2>
         <p className="page-subtitle" style={{ marginBottom: '1.25rem' }}>
-          Access patient booking or the doctor consultation console.
+          {mode === 'login'
+            ? 'Access patient booking or the doctor consultation console.'
+            : 'Register as a patient to book and track clinic appointments.'}
         </p>
 
+        {successMsg && (
+          <div className="alert alert-success" style={{ marginBottom: '1rem' }}>
+            {successMsg}
+          </div>
+        )}
         {error && (
           <div className="alert alert-error" style={{ marginBottom: '1rem' }}>
             {error}
@@ -78,6 +130,36 @@ export default function LoginPage() {
         )}
 
         <form onSubmit={handleSubmit} className="form-grid">
+          {mode === 'register' && (
+            <>
+              <div className="field">
+                <label htmlFor="reg-name">Full Name</label>
+                <input
+                  id="reg-name"
+                  type="text"
+                  className="input"
+                  placeholder="Aarav Patel"
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor="reg-phone">10-Digit Phone</label>
+                <input
+                  id="reg-phone"
+                  type="tel"
+                  className="input"
+                  placeholder="9876543210"
+                  pattern="[0-9]{10}"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  required
+                />
+              </div>
+            </>
+          )}
+
           <div className="field">
             <label htmlFor="login-email">Email Address</label>
             <input
@@ -104,21 +186,17 @@ export default function LoginPage() {
             />
           </div>
 
-          <div className="field">
-            <label htmlFor="login-role">Portal Role (Task 1 Preview)</label>
-            <select
-              id="login-role"
-              className="select"
-              value={selectedRole}
-              onChange={(e) => setSelectedRole(e.target.value)}
-            >
-              <option value="patient">Patient</option>
-              <option value="doctor">Doctor</option>
-            </select>
-          </div>
-
-          <button type="submit" className="btn btn-primary" style={{ marginTop: '0.35rem' }}>
-            Continue to Portal
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={submitting}
+            style={{ marginTop: '0.35rem' }}
+          >
+            {submitting
+              ? 'Please wait…'
+              : mode === 'login'
+              ? 'Sign In'
+              : 'Create Patient Account'}
           </button>
         </form>
       </div>
