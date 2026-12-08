@@ -54,3 +54,11 @@ npm run build
 | After `React.lazy + Suspense` (Task 2) | `dist/assets/index-C5irMzF1.js` | `279.29 kB` | `87.92 kB` | Yes — `dist/assets/DoctorPanel-CwGSnHJ8.js` (`1.73 kB`, gzip `0.78 kB`) |
 
 > Note: `DoctorPanel` (`1.73 kB`) is emitted as an independent async chunk loaded only when `/doctor` is visited; the main bundle grew slightly between Task 1 and Task 2 due to adding `fetch` API integration, registration fields, and client-side filter controls.
+
+---
+
+## Task 3: Richardson Maturity Model Level
+
+**Level Reached: Level 2 (Resources + HTTP Verbs + Status Codes)**
+
+The MediSlot API models domain entities as distinct resource URIs (`/api/v1/doctors`, `/api/v1/appointments`, `/api/v1/appointments/my`) and uses standard HTTP verbs (`GET`, `POST`, `PATCH`) along with semantic HTTP status codes (`200`, `201`, `400`, `401`, `403`, `404`, `409`, `500`). It does not include HATEOAS hypermedia controls (`_links`) in response payloads, so it sits at Level 2 rather than Level 3.
