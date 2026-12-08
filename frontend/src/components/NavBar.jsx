@@ -11,6 +11,7 @@ export default function NavBar() {
     navigate('/');
   };
 
+  const isStaff = role === 'doctor' || role === 'admin';
   const isActive = (path) => (location.pathname === path ? 'nav-link active' : 'nav-link');
 
   return (
@@ -30,10 +31,10 @@ export default function NavBar() {
           </Link>
           {!token && (
             <Link to="/doctor-login" className={isActive('/doctor-login')}>
-              Doctor Portal
+              Clinic / Doctor Console
             </Link>
           )}
-          {token && (
+          {token && !isStaff && (
             <>
               <Link to="/book" className={isActive('/book')}>
                 Book Slot
@@ -41,12 +42,12 @@ export default function NavBar() {
               <Link to="/my-appointments" className={isActive('/my-appointments')}>
                 My Appointments
               </Link>
-              {role === 'doctor' && (
-                <Link to="/doctor" className={isActive('/doctor')}>
-                  Doctor Panel
-                </Link>
-              )}
             </>
+          )}
+          {token && isStaff && (
+            <Link to="/doctor" className={isActive('/doctor')}>
+              Doctor Panel
+            </Link>
           )}
         </nav>
 
@@ -54,7 +55,7 @@ export default function NavBar() {
           <div className="nav-user">
             <span className="role-chip">
               {user?.name ? `${user.name} · ` : ''}
-              {role}
+              {role === 'admin' ? 'Clinic Admin' : role}
             </span>
             <button type="button" className="btn btn-outline btn-sm" onClick={handleLogout}>
               Logout

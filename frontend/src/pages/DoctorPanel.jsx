@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { apiRequest } from '../utils/api';
+import { apiRequest, TIME_SLOTS } from '../utils/api';
 
 const STATUS_STYLES = {
   booked: { background: '#DBEAFE', color: '#1D4ED8', borderColor: '#93C5FD' },
@@ -12,9 +12,9 @@ const STATUS_STYLES = {
 };
 
 const NEXT_ACTION_LABEL = {
-  booked: 'Check In Patient',
-  'checked-in': 'Start Consultation',
-  'in-consultation': 'Mark Completed',
+  booked: 'Check In',
+  'checked-in': 'Start Consult',
+  'in-consultation': 'Complete',
 };
 
 const STATUS_FILTERS = [
@@ -36,8 +36,13 @@ function formatDate(rawDate) {
   return `${dd}/${mm}/${yyyy}`;
 }
 
+function toIsoDay(rawDate) {
+  if (!rawDate) return '';
+  return new Date(rawDate).toISOString().split('T')[0];
+}
+
 export default function DoctorPanel() {
-  const { token, user, logout } = useAuth();
+  const { token, user, role, logout } = useAuth();
   const navigate = useNavigate();
 
   const [doctors, setDoctors] = useState([]);
@@ -46,6 +51,7 @@ export default function DoctorPanel() {
   const [error, setError] = useState('');
   const [feedback, setFeedback] = useState('');
 
+  const [selectedDate, setSelectedDate] = useState(() => new Date().toISOString().split('T')[0]);
   const [statusFilter, setStatusFilter] = useState('All');
   const [doctorFilter, setDoctorFilter] = useState('All');
   const [searchTerm, setSearchTerm] = useState('');
@@ -76,7 +82,7 @@ export default function DoctorPanel() {
           return;
         }
         if (!ignore) {
-          setError(err.message || 'Unable to load doctor console data.');
+          setError(err.message || 'Unable to load doctor operations data.');
         }
       } finally {
         if (!ignore) {
@@ -103,7 +109,7 @@ export default function DoctorPanel() {
       const updated = res.doctor;
       setDoctors((prev) => prev.map((d) => (d._id === doctor._id ? updated : d)));
       setFeedback(
-        `${updated.name} is now marked as ${updated.isAvailable ? 'Available' : 'Unavailable'} (cache invalidated).`
+        `${updated.name} marked ${updated.isAvailable ? 'Available' : 'Unavailable'} (cache invalidated).`
       );
     } catch (err) {
       if (err.status === 401) {
@@ -141,12 +147,12 @@ export default function DoctorPanel() {
     }
   };
 
-  // Queue metrics derived from live appointments
+  // Queue KPIs
   const totalCount = appointments.length;
   const remainingCount = appointments.filter((a) =>
     ['booked', 'checked-in', 'in-consultation'].includes(a.status)
   ).length;
-  const inConsultationCount = appointments.filter((a) => a.status === 'in-consultation').length;
+  const availableDoctorsCount = doctors.filter((d) => d.isAvailable).length;
   const completedCount = appointments.filter((a) => a.status === 'completed').length;
 
   const filteredAppointments = appointments.filter((a) => {
@@ -165,14 +171,14 @@ export default function DoctorPanel() {
     <section>
       <div className="page-header">
         <div>
-          <span className="section-kicker">Doctor Console</span>
-          <h1 className="page-title">Doctor Consultation &amp; Queue Panel</h1>
+          <span className="section-kicker">Clinic Operations Console</span>
+          <h1 className="page-title">Doctors, Slots &amp; Patient Queue Panel</h1>
           <p className="page-subtitle">
-            Welcome {user?.name || 'Doctor'} — manage specialist availability, monitor remaining
-            patients, and advance visit statuses.
+            Managed by {user?.name || 'Clinic Desk'} ({role === 'admin' ? 'Clinic Coordinator' : role})
+            — toggle doctor availability, inspect daily 09:00–12:30 slots, and adjust patient visits.
           </p>
         </div>
-        <span className="role-chip">Doctor Access Only</span>
+        <span className="role-chip">{role === 'admin' ? 'Clinic Admin' : 'Doctor Console'}</span>
       </div>
 
       {feedback && (
@@ -182,12 +188,12 @@ export default function DoctorPanel() {
       )}
 
       {loading ? (
-        <div className="card loader-box">Loading doctor queue and clinic availability…</div>
+        <div className="card loader-box">Loading doctors, slot schedules, and patient queue…</div>
       ) : error ? (
         <div className="alert alert-error">{error}</div>
       ) : (
         <>
-          {/* Live Queue Counts */}
+          {/* 1. Queue & Doctor Overview Counts */}
           <div className="grid-4" style={{ marginTop: 0, marginBottom: '1.5rem' }}>
             <div className="stat-box">
               <div className="stat-num mono">{totalCount}</div>
@@ -201,9 +207,9 @@ export default function DoctorPanel() {
             </div>
             <div className="stat-box">
               <div className="stat-num mono" style={{ color: '#0F766E' }}>
-                {inConsultationCount}
+                {availableDoctorsCount} / {doctors.length}
               </div>
-              <div className="stat-label">In Consultation Now</div>
+              <div className="stat-label">Available Doctors</div>
             </div>
             <div className="stat-box">
               <div className="stat-num mono" style={{ color: '#15803D' }}>
@@ -213,61 +219,185 @@ export default function DoctorPanel() {
             </div>
           </div>
 
-          {/* Manage Specialist Availability */}
+          {/* 2. Per-Doctor Availability + Live 8-Slot Board */}
           <div className="card" style={{ marginBottom: '1.5rem' }}>
-            <div className="section-header-row" style={{ marginBottom: '1rem' }}>
+            <div className="section-header-row" style={{ marginBottom: '1.15rem' }}>
               <div>
-                <h2 style={{ fontSize: '1.15rem', fontWeight: 800 }}>
-                  Manage Specialist Availability
+                <h2 style={{ fontSize: '1.2rem', fontWeight: 800 }}>
+                  Doctor Availability &amp; Daily Slot Schedule
                 </h2>
                 <p style={{ fontSize: '0.86rem', color: 'var(--text-secondary)' }}>
-                  Toggling availability updates MongoDB and invalidates the cached doctor list.
+                  Inspect open vs booked slots for each doctor on the selected date and toggle
+                  availability live.
                 </p>
+              </div>
+              <div className="field" style={{ minWidth: '185px' }}>
+                <label htmlFor="board-date">Slot Board Date</label>
+                <input
+                  id="board-date"
+                  type="date"
+                  className="input"
+                  value={selectedDate}
+                  onChange={(e) => setSelectedDate(e.target.value)}
+                />
               </div>
             </div>
 
-            <div className="grid-4" style={{ marginTop: 0 }}>
-              {doctors.map((doc) => (
-                <div
-                  key={doc._id}
-                  style={{
-                    padding: '1rem',
-                    borderRadius: '14px',
-                    border: '1px solid var(--border)',
-                    background: '#f8fbfb',
-                    display: 'grid',
-                    gap: '0.65rem',
-                  }}
-                >
-                  <div style={{ display: 'flex', justifyContent: 'space-between', gap: '0.5rem' }}>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.96rem' }}>{doc.name}</div>
-                      <div style={{ fontSize: '0.8rem', color: 'var(--teal-700)', fontWeight: 600 }}>
-                        {doc.specialization}
-                      </div>
-                    </div>
-                    <span className={`avail-pill ${doc.isAvailable ? 'avail-on' : 'avail-off'}`}>
-                      {doc.isAvailable ? 'Available' : 'Unavailable'}
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    className={`btn btn-sm ${doc.isAvailable ? 'btn-danger-soft' : 'btn-primary'}`}
-                    disabled={busyDoctorId === doc._id}
-                    onClick={() => handleToggleAvailability(doc)}
+            <div style={{ display: 'grid', gap: '1rem' }}>
+              {doctors.map((doc) => {
+                const docDayAppts = appointments.filter(
+                  (a) =>
+                    a.doctorId?._id === doc._id &&
+                    toIsoDay(a.date) === selectedDate &&
+                    a.status !== 'cancelled'
+                );
+
+                return (
+                  <div
+                    key={doc._id}
+                    style={{
+                      padding: '1.15rem',
+                      borderRadius: '16px',
+                      border: '1px solid var(--border)',
+                      background: '#f8fbfb',
+                      display: 'grid',
+                      gap: '0.85rem',
+                    }}
                   >
-                    {busyDoctorId === doc._id
-                      ? 'Updating…'
-                      : doc.isAvailable
-                      ? 'Set Unavailable'
-                      : 'Mark Available'}
-                  </button>
-                </div>
-              ))}
+                    <div
+                      style={{
+                        display: 'flex',
+                        justifyContent: 'space-between',
+                        alignItems: 'center',
+                        flexWrap: 'wrap',
+                        gap: '0.75rem',
+                      }}
+                    >
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
+                          <h3 style={{ fontSize: '1.04rem', fontWeight: 800 }}>{doc.name}</h3>
+                          <span className={`avail-pill ${doc.isAvailable ? 'avail-on' : 'avail-off'}`}>
+                            {doc.isAvailable ? 'Available' : 'Unavailable'}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: '0.83rem', color: 'var(--text-secondary)' }}>
+                          {doc.specialization} · In-Person{' '}
+                          <span className="mono">₹{doc.consultationFee}</span> / Video{' '}
+                          <span className="mono">₹{Math.round(doc.consultationFee * 0.8)}</span> ·{' '}
+                          <strong>{docDayAppts.length}</strong> / {TIME_SLOTS.length} slots booked on{' '}
+                          <span className="mono">{selectedDate}</span>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        className={`btn btn-sm ${doc.isAvailable ? 'btn-danger-soft' : 'btn-primary'}`}
+                        disabled={busyDoctorId === doc._id}
+                        onClick={() => handleToggleAvailability(doc)}
+                      >
+                        {busyDoctorId === doc._id
+                          ? 'Updating…'
+                          : doc.isAvailable
+                          ? 'Mark Unavailable'
+                          : 'Mark Available'}
+                      </button>
+                    </div>
+
+                    <div
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(125px, 1fr))',
+                        gap: '0.55rem',
+                      }}
+                    >
+                      {TIME_SLOTS.map((slot) => {
+                        const booking = docDayAppts.find((a) => a.timeSlot === slot);
+                        const actionLabel = booking ? NEXT_ACTION_LABEL[booking.status] : null;
+
+                        return (
+                          <div
+                            key={slot}
+                            style={{
+                              padding: '0.6rem 0.7rem',
+                              borderRadius: '10px',
+                              border: `1px solid ${
+                                booking
+                                  ? '#93C5FD'
+                                  : doc.isAvailable
+                                  ? 'var(--border)'
+                                  : '#E2E8F0'
+                              }`,
+                              background: booking
+                                ? '#EFF6FF'
+                                : doc.isAvailable
+                                ? '#FFFFFF'
+                                : '#F1F5F9',
+                              display: 'grid',
+                              gap: '0.25rem',
+                            }}
+                          >
+                            <div
+                              style={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                              }}
+                            >
+                              <span className="mono" style={{ fontSize: '0.8rem', fontWeight: 700 }}>
+                                {slot}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: '0.68rem',
+                                  fontWeight: 700,
+                                  color: booking
+                                    ? '#1D4ED8'
+                                    : doc.isAvailable
+                                    ? '#059669'
+                                    : '#64748B',
+                                }}
+                              >
+                                {booking ? booking.status : doc.isAvailable ? 'Open' : 'Closed'}
+                              </span>
+                            </div>
+                            {booking && (
+                              <>
+                                <div
+                                  style={{
+                                    fontSize: '0.74rem',
+                                    fontWeight: 600,
+                                    color: 'var(--text-primary)',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                  }}
+                                >
+                                  {booking.patientId?.name || booking.appointmentNo}
+                                </div>
+                                {actionLabel && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-primary btn-sm"
+                                    style={{ padding: '0.22rem 0.5rem', fontSize: '0.7rem' }}
+                                    disabled={busyApptId === booking._id}
+                                    onClick={() => handleAdvanceStatus(booking)}
+                                  >
+                                    {busyApptId === booking._id ? '…' : actionLabel}
+                                  </button>
+                                )}
+                              </>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
 
-          {/* Queue Filters */}
+          {/* 3. Queue Filters */}
           <div className="filters-bar">
             <div className="field">
               <label htmlFor="doc-search">Search Patient / Ref No</label>
@@ -315,7 +445,7 @@ export default function DoctorPanel() {
             </div>
           </div>
 
-          {/* Patient Visit Queue */}
+          {/* 4. Patient Visit Queue Cards */}
           {filteredAppointments.length === 0 ? (
             <div className="card loader-box">No patient appointments match the selected filters.</div>
           ) : (
@@ -329,9 +459,7 @@ export default function DoctorPanel() {
                     <div className="appt-top">
                       <div>
                         <div className="appt-no mono">{appt.appointmentNo}</div>
-                        <h3 className="appt-doctor">
-                          {appt.patientId?.name || 'Patient'}
-                        </h3>
+                        <h3 className="appt-doctor">{appt.patientId?.name || 'Patient'}</h3>
                         <div style={{ fontSize: '0.8rem', color: 'var(--text-secondary)' }}>
                           {appt.patientId?.phone || appt.patientId?.email || ''}
                         </div>

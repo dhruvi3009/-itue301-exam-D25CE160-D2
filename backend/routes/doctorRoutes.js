@@ -31,8 +31,8 @@ router.get('/', async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/doctors/:id (Doctor only - toggle isAvailable and invalidate cache)
-router.patch('/:id', authGuard, authorize('doctor'), async (req, res, next) => {
+// PATCH /api/v1/doctors/:id (Doctor / Clinic Admin - toggle isAvailable and invalidate cache)
+router.patch('/:id', authGuard, authorize('doctor', 'admin'), async (req, res, next) => {
   try {
     const doctor = await Doctor.findById(req.params.id);
     if (!doctor) {

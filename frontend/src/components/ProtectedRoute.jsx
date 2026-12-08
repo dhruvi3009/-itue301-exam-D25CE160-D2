@@ -8,8 +8,11 @@ export default function ProtectedRoute({ children, requiredRole }) {
     return <Navigate to="/" replace />;
   }
 
-  if (requiredRole && role !== requiredRole) {
-    return <Navigate to="/my-appointments" replace />;
+  if (requiredRole) {
+    const allowed = Array.isArray(requiredRole) ? requiredRole : [requiredRole];
+    if (!allowed.includes(role)) {
+      return <Navigate to="/my-appointments" replace />;
+    }
   }
 
   return children;

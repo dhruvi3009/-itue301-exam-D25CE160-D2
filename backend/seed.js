@@ -44,7 +44,21 @@ async function seedDatabase() {
       );
     }
 
-    // Seed one doctor account directly in MongoDB (register endpoint always forces role='patient')
+    // Seed third-entity Clinic Coordinator account (role: 'admin') to manage the Doctor Panel
+    const clinicAdminEmail = 'clinic@medislot.in';
+    const existingClinicAdmin = await User.findOne({ email: clinicAdminEmail });
+    if (!existingClinicAdmin) {
+      const hashedAdminPassword = await bcrypt.hash('Clinic@123', 10);
+      await User.create({
+        name: 'MediSlot Clinic Desk',
+        email: clinicAdminEmail,
+        password: hashedAdminPassword,
+        phone: '9876500000',
+        role: 'admin',
+      });
+    }
+
+    // Also keep a doctor role account in MongoDB for Task 3/4 role tests
     const doctorEmail = 'doctor@medislot.in';
     const existingDoctorUser = await User.findOne({ email: doctorEmail });
     if (!existingDoctorUser) {

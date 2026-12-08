@@ -12,11 +12,13 @@ export default function DoctorLoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  if (token && role === 'doctor') {
+  const isStaff = role === 'doctor' || role === 'admin';
+
+  if (token && isStaff) {
     return <Navigate to="/doctor" replace />;
   }
 
-  const handleDoctorSignIn = async (e) => {
+  const handleConsoleSignIn = async (e) => {
     e.preventDefault();
     setError('');
     setSubmitting(true);
@@ -29,11 +31,11 @@ export default function DoctorLoginPage() {
           password,
         },
       });
-      const userObj = res.user || { email: email.trim(), role: 'doctor' };
+      const userObj = res.user || { email: email.trim(), role: 'admin' };
       login(userObj, res.token);
       navigate('/doctor');
     } catch (err) {
-      setError(err.message || 'Doctor authentication failed.');
+      setError(err.message || 'Clinic console authentication failed.');
     } finally {
       setSubmitting(false);
     }
@@ -43,28 +45,31 @@ export default function DoctorLoginPage() {
     <section className="auth-wrapper" style={{ marginTop: '1rem' }}>
       <div className="hero-panel">
         <div>
-          <span className="hero-kicker">Doctor &amp; Specialist Console</span>
-          <h1>Dedicated Clinical Sign-In for MediSlot Doctors.</h1>
+          <span className="hero-kicker">Third-Entity Clinic Operations</span>
+          <h1>Centralized Doctor Availability, Slots &amp; Patient Queue Control.</h1>
           <p>
-            Manage daily patient queues, advance visit stages from check-in to completion, and
-            update real-time specialist availability with instant cache invalidation.
+            Managed by the clinic desk/coordinator entity—not individual doctor logins. Control
+            every specialist’s availability, inspect open vs booked slots by date, and move patients
+            through their visit.
           </p>
         </div>
 
         <div style={{ display: 'grid', gap: '0.7rem' }}>
           <div className="hero-slider-card" style={{ padding: '0.9rem 1.1rem' }}>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Role-Verified Access</div>
+              <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
+                All Doctors &amp; Slots in One Place
+              </div>
               <div style={{ fontSize: '0.82rem', opacity: 0.88 }}>
-                Patient credentials are blocked at `/api/v1/auth/doctor-login` (403).
+                View 09:00–12:30 slot grids across every specialist and toggle availability live.
               </div>
             </div>
           </div>
           <div className="hero-slider-card" style={{ padding: '0.9rem 1.1rem' }}>
             <div>
-              <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Live Queue &amp; Availability</div>
+              <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>Role-Verified Desk Access</div>
               <div style={{ fontSize: '0.82rem', opacity: 0.88 }}>
-                View total &amp; remaining patients and toggle consultation status anytime.
+                Patient accounts are blocked (403); only Clinic Admin / authorized staff can enter.
               </div>
             </div>
           </div>
@@ -72,15 +77,15 @@ export default function DoctorLoginPage() {
       </div>
 
       <div className="card elevated-card">
-        <span className="section-kicker">Doctor Portal</span>
+        <span className="section-kicker">Clinic Operations Desk</span>
         <h2 className="page-title" style={{ fontSize: '1.55rem' }}>
-          Doctor Sign In
+          Clinic &amp; Doctor Panel Sign In
         </h2>
         <p className="page-subtitle" style={{ marginBottom: '1.25rem' }}>
-          Sign in with your clinic doctor account to open the consultation console.
+          Sign in with your clinic coordinator account to manage doctors, slots, and patients.
         </p>
 
-        {token && role !== 'doctor' && (
+        {token && !isStaff && (
           <div className="alert alert-info" style={{ marginBottom: '1rem' }}>
             You are currently signed in as a <strong>{role}</strong>.{' '}
             <button
@@ -97,7 +102,7 @@ export default function DoctorLoginPage() {
             >
               Sign out first
             </button>{' '}
-            or sign in below to switch to a doctor account.
+            or sign in below with clinic coordinator credentials.
           </div>
         )}
 
@@ -107,14 +112,14 @@ export default function DoctorLoginPage() {
           </div>
         )}
 
-        <form onSubmit={handleDoctorSignIn} className="form-grid">
+        <form onSubmit={handleConsoleSignIn} className="form-grid">
           <div className="field">
-            <label htmlFor="doctor-email">Doctor Email</label>
+            <label htmlFor="doctor-email">Clinic Coordinator Email</label>
             <input
               id="doctor-email"
               type="email"
               className="input"
-              placeholder="doctor@medislot.in"
+              placeholder="clinic@medislot.in"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               required
@@ -127,7 +132,7 @@ export default function DoctorLoginPage() {
               id="doctor-password"
               type="password"
               className="input"
-              placeholder="Enter doctor password"
+              placeholder="Enter clinic coordinator password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required
@@ -140,7 +145,7 @@ export default function DoctorLoginPage() {
             disabled={submitting}
             style={{ marginTop: '0.3rem' }}
           >
-            {submitting ? 'Verifying Doctor Access…' : 'Sign In to Doctor Panel'}
+            {submitting ? 'Verifying Clinic Access…' : 'Open Doctor Operations Panel'}
           </button>
         </form>
 

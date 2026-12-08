@@ -39,7 +39,7 @@ export default function App() {
               <Route
                 path="/doctor"
                 element={
-                  <ProtectedRoute requiredRole="doctor">
+                  <ProtectedRoute requiredRole={['doctor', 'admin']}>
                     <Suspense fallback={<div className="card loader-box">Loading doctor tools…</div>}>
                       <DoctorPanel />
                     </Suspense>

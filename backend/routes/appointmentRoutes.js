@@ -80,8 +80,8 @@ router.post('/', authGuard, authorize('patient'), validateAppointment, async (re
   }
 });
 
-// GET /api/v1/appointments (Doctor - list all clinic appointments with patient & doctor info)
-router.get('/', authGuard, authorize('doctor'), async (req, res, next) => {
+// GET /api/v1/appointments (Doctor / Clinic Admin - list all clinic appointments)
+router.get('/', authGuard, authorize('doctor', 'admin'), async (req, res, next) => {
   try {
     const appointments = await Appointment.find()
       .sort({ date: -1, timeSlot: 1 })
@@ -151,8 +151,8 @@ router.patch('/:id/cancel', authGuard, async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/appointments/:id/status (Doctor - forward-only lifecycle)
-router.patch('/:id/status', authGuard, authorize('doctor'), async (req, res, next) => {
+// PATCH /api/v1/appointments/:id/status (Doctor / Clinic Admin - forward-only lifecycle)
+router.patch('/:id/status', authGuard, authorize('doctor', 'admin'), async (req, res, next) => {
   try {
     const appointment = await Appointment.findById(req.params.id);
     if (!appointment) {

@@ -216,7 +216,7 @@ export default function LoginPage() {
         const userObj = res.user || { email: email.trim(), role: res.role };
         login(userObj, res.token);
         const userRole = userObj.role || res.role;
-        navigate(userRole === 'doctor' ? '/doctor' : '/book');
+        navigate(userRole === 'doctor' || userRole === 'admin' ? '/doctor' : '/book');
       }
     } catch (err) {
       setError(err.message || 'Authentication failed. Please try again.');
@@ -299,16 +299,19 @@ export default function LoginPage() {
                 You are signed in to MediSlot. Jump straight to booking or track your visits.
               </p>
               <div style={{ display: 'grid', gap: '0.7rem', marginTop: '0.4rem' }}>
-                <Link to="/book" className="btn btn-primary">
-                  Book New Appointment
-                </Link>
-                <Link to="/my-appointments" className="btn btn-outline">
-                  View My Appointments
-                </Link>
-                {role === 'doctor' && (
-                  <Link to="/doctor" className="btn btn-outline">
-                    Open Doctor Console
+                {role === 'doctor' || role === 'admin' ? (
+                  <Link to="/doctor" className="btn btn-primary">
+                    Open Doctor Operations Panel
                   </Link>
+                ) : (
+                  <>
+                    <Link to="/book" className="btn btn-primary">
+                      Book New Appointment
+                    </Link>
+                    <Link to="/my-appointments" className="btn btn-outline">
+                      View My Appointments
+                    </Link>
+                  </>
                 )}
               </div>
             </div>

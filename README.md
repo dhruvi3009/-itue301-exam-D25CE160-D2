@@ -19,7 +19,7 @@ A full-stack clinic appointment scheduling and visit-tracking platform built wit
 
 ### 1. MongoDB Setup
 - Ensure MongoDB Community Server is running locally on `mongodb://localhost:27017` (database: `medislot`).
-- Seed the initial doctors (3 available + 1 unavailable) and a doctor login (`doctor@medislot.in` / `Doctor@123`) using:
+- Seed the initial doctors (3 available + 1 unavailable) and clinic staff accounts (`clinic@medislot.in` / `Clinic@123` with `role: 'admin'`, plus `doctor@medislot.in` / `Doctor@123` with `role: 'doctor'`) using:
   ```bash
   cd backend
   npm run seed
@@ -55,7 +55,7 @@ npm run build
 | Build Variant | Main JS Bundle File | Main JS Size | Gzip Size | Separate `DoctorPanel` Chunk |
 | --- | --- | --- | --- | --- |
 | Before `React.lazy` (Task 1 baseline) | `dist/assets/index-BKBXgTuu.js` | `276.10 kB` | `87.04 kB` | No (bundled into main JS) |
-| After `React.lazy + Suspense` (Task 2) | `dist/assets/index-DyqktRzo.js` | `300.58 kB` | `92.90 kB` | Yes — `dist/assets/DoctorPanel-O11EvgQI.js` (`8.72 kB`, gzip `2.82 kB`) |
+| After `React.lazy + Suspense` (Task 2) | `dist/assets/index-CMbXVNXx.js` | `300.93 kB` | `93.03 kB` | Yes — `dist/assets/DoctorPanel-EGhF7Fnv.js` (`10.98 kB`, gzip `3.52 kB`) |
 
 > Note: `DoctorPanel` (`1.73 kB`) is emitted as an independent async chunk loaded only when `/doctor` is visited; the main bundle grew slightly between Task 1 and Task 2 due to adding `fetch` API integration, registration fields, and client-side filter controls.
 

@@ -128,10 +128,10 @@ router.post('/doctor-login', async (req, res, next) => {
       });
     }
 
-    if (user.role !== 'doctor') {
+    if (!['doctor', 'admin'].includes(user.role)) {
       return res.status(403).json({
         success: false,
-        message: 'Access denied. This portal is restricted to doctor accounts only.',
+        message: 'Access denied. This portal is restricted to clinic staff and doctors only.',
       });
     }
 
