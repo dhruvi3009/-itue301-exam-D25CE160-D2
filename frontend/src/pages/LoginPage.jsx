@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
+import useScrollReveal from '../hooks/useScrollReveal';
 import { apiRequest } from '../utils/api';
 
 const SERVICES = [
@@ -125,8 +126,8 @@ const FAQS = [
     a: 'Yes. Cancelled appointments do not block the slot, so another patient can immediately reserve that doctor and time.',
   },
   {
-    q: 'How do doctors manage clinic availability and patient flow?',
-    a: 'Doctors sign in to access the lazy-loaded Doctor Panel and move visits forward sequentially: booked → checked-in → in-consultation → completed.',
+    q: 'How do clinic coordinators manage availability and patient flow?',
+    a: 'Authorized clinic staff sign in at the Clinic / Doctor Console to toggle doctor availability, inspect daily slot grids, and advance patient statuses.',
   },
 ];
 
@@ -157,6 +158,8 @@ export default function LoginPage() {
   const [slideIdx, setSlideIdx] = useState(0);
   const [openFaq, setOpenFaq] = useState(0);
 
+  useScrollReveal([doctors.length]);
+
   useEffect(() => {
     let ignore = false;
     apiRequest('/doctors')
@@ -170,6 +173,15 @@ export default function LoginPage() {
       ignore = true;
     };
   }, []);
+
+  // Auto-advance hero doctor slider smoothly every 4.5s
+  useEffect(() => {
+    if (doctors.length <= 1) return;
+    const timer = setInterval(() => {
+      setSlideIdx((prev) => (prev + 1) % doctors.length);
+    }, 4500);
+    return () => clearInterval(timer);
+  }, [doctors.length]);
 
   const featuredDoctor = doctors.length > 0 ? doctors[slideIdx % doctors.length] : null;
 
@@ -226,19 +238,29 @@ export default function LoginPage() {
   };
 
   return (
-    <div>
-      {/* 1. Hero + Interactive Doctor Slider + Auth Card */}
+    <div className="page-enter">
+      {/* 1. Hero + Floating Orbs + Auto Doctor Slider + Auth Card */}
       <section className="auth-wrapper">
         <div className="hero-panel">
-          <div>
-            <span className="hero-kicker">MediSlot Multi-Speciality Clinic</span>
+          <div className="hero-orb hero-orb-1" />
+          <div className="hero-orb hero-orb-2" />
+
+          <div style={{ position: 'relative', zIndex: 2 }}>
+            <span className="hero-kicker">
+              <span className="live-dot" />
+              MediSlot Multi-Speciality Clinic
+            </span>
             <h1>Precision Clinic Scheduling, Zero Waitlist Chaos.</h1>
             <p>
               Book verified specialists in seconds, lock conflict-free 30-minute slots, save 20% on
               video consultations, and track every stage of your clinic visit.
             </p>
             <div className="hero-cta-row">
-              <a href={token ? undefined : '#auth-card'} onClick={() => token && navigate('/book')} className="btn btn-light">
+              <a
+                href={token ? undefined : '#auth-card'}
+                onClick={() => token && navigate('/book')}
+                className="btn btn-light"
+              >
                 {token ? 'Book an Appointment' : 'Book a Slot Now'}
               </a>
               <a href="#specialists" className="btn btn-ghost-light">
@@ -249,13 +271,17 @@ export default function LoginPage() {
 
           {featuredDoctor && (
             <div className="hero-slider-card">
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}>
+              <div
+                key={featuredDoctor._id}
+                className="slide-animate"
+                style={{ display: 'flex', alignItems: 'center', gap: '0.85rem' }}
+              >
                 <div className="doc-avatar" style={{ background: 'rgba(255,255,255,0.22)' }}>
                   {getInitials(featuredDoctor.name)}
                 </div>
                 <div>
                   <div style={{ fontWeight: 800, fontSize: '1rem' }}>{featuredDoctor.name}</div>
-                  <div style={{ fontSize: '0.82rem', opacity: 0.9 }}>
+                  <div style={{ fontSize: '0.82rem', opacity: 0.92 }}>
                     {featuredDoctor.specialization} ·{' '}
                     <span className="mono">₹{featuredDoctor.consultationFee}</span> ·{' '}
                     {featuredDoctor.isAvailable ? 'Available Today' : 'Unavailable'}
@@ -296,7 +322,7 @@ export default function LoginPage() {
                 Welcome back, {user?.name || 'Patient'}
               </h2>
               <p className="page-subtitle">
-                You are signed in to MediSlot. Jump straight to booking or track your visits.
+                You are signed in to MediSlot. Jump straight to booking or manage clinic visits.
               </p>
               <div style={{ display: 'grid', gap: '0.7rem', marginTop: '0.4rem' }}>
                 {role === 'doctor' || role === 'admin' ? (
@@ -446,12 +472,12 @@ export default function LoginPage() {
                   gap: '0.5rem',
                 }}
               >
-                <span>Are you a clinic doctor?</span>
+                <span>Managing clinic doctors &amp; slots?</span>
                 <Link
                   to="/doctor-login"
                   style={{ color: 'var(--teal-700)', fontWeight: 700, textDecoration: 'none' }}
                 >
-                  Doctor Portal Sign In →
+                  Clinic Console Sign In →
                 </Link>
               </div>
             </>
@@ -459,14 +485,14 @@ export default function LoginPage() {
         </div>
       </section>
 
-      {/* 2. About Section with Trust Metrics */}
-      <section id="about" className="section-block card">
+      {/* 2. About Section with Scroll-Triggered Progress Bars */}
+      <section id="about" className="section-block card reveal">
         <div className="about-grid">
           <div>
             <span className="section-kicker">About MediSlot</span>
             <h2 className="section-heading">Built to Eliminate Paper Register Bottlenecks</h2>
             <p className="section-lead">
-              MediSlot unifies patient self-service booking, doctor queue progression, and
+              MediSlot unifies patient self-service booking, clinic operations queue control, and
               high-speed cached specialist discovery so morning clinic hours run smoothly.
             </p>
           </div>
@@ -503,7 +529,7 @@ export default function LoginPage() {
       </section>
 
       {/* 3. Services Section (6 Multi-Speciality Cards) */}
-      <section id="services" className="section-block">
+      <section id="services" className="section-block reveal">
         <div className="section-header-row">
           <div>
             <span className="section-kicker">Medical Services</span>
@@ -511,8 +537,11 @@ export default function LoginPage() {
           </div>
         </div>
         <div className="grid-3">
-          {SERVICES.map((srv) => (
-            <article key={srv.title} className="service-card">
+          {SERVICES.map((srv, i) => (
+            <article
+              key={srv.title}
+              className={`service-card reveal reveal-delay-${(i % 3) + 1}`}
+            >
               <div className="icon-badge mono">{srv.code}</div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.35rem' }}>
                 {srv.title}
@@ -525,12 +554,12 @@ export default function LoginPage() {
       </section>
 
       {/* 4. How It Works (3-Step Journey) */}
-      <section className="section-block">
+      <section className="section-block reveal">
         <span className="section-kicker">How It Works</span>
         <h2 className="section-heading">Three Simple Steps to Your Consultation</h2>
         <div className="grid-3" style={{ marginTop: '1.25rem' }}>
-          {STEPS.map((step) => (
-            <div key={step.num} className="step-card">
+          {STEPS.map((step, i) => (
+            <div key={step.num} className={`step-card reveal reveal-delay-${i + 1}`}>
               <div className="icon-badge mono">{step.num}</div>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.35rem' }}>
                 {step.title}
@@ -543,7 +572,7 @@ export default function LoginPage() {
 
       {/* 5. Doctors / Specialists Section */}
       {doctors.length > 0 && (
-        <section id="specialists" className="section-block">
+        <section id="specialists" className="section-block reveal">
           <div className="section-header-row">
             <div>
               <span className="section-kicker">Our Specialists</span>
@@ -562,8 +591,11 @@ export default function LoginPage() {
           </div>
 
           <div className="grid-4">
-            {doctors.map((doc) => (
-              <article key={doc._id} className="doc-showcase-card">
+            {doctors.map((doc, i) => (
+              <article
+                key={doc._id}
+                className={`doc-showcase-card reveal reveal-delay-${(i % 3) + 1}`}
+              >
                 <div
                   style={{
                     display: 'flex',
@@ -603,12 +635,12 @@ export default function LoginPage() {
       )}
 
       {/* 6. Why Choose Us */}
-      <section className="section-block">
+      <section className="section-block reveal">
         <span className="section-kicker">Why Choose MediSlot</span>
         <h2 className="section-heading">Engineered for Clinic Reliability</h2>
         <div className="grid-3" style={{ marginTop: '1.25rem' }}>
-          {WHY_US.map((item) => (
-            <div key={item.title} className="feature-card">
+          {WHY_US.map((item, i) => (
+            <div key={item.title} className={`feature-card reveal reveal-delay-${i + 1}`}>
               <h3 style={{ fontSize: '1.05rem', fontWeight: 700, marginBottom: '0.35rem' }}>
                 {item.title}
               </h3>
@@ -619,12 +651,15 @@ export default function LoginPage() {
       </section>
 
       {/* 7. Patient Testimonials */}
-      <section className="section-block">
+      <section className="section-block reveal">
         <span className="section-kicker">Patient Stories</span>
         <h2 className="section-heading">Trusted by Patients Across Specialities</h2>
         <div className="testimonials-grid" style={{ marginTop: '1.25rem' }}>
-          {TESTIMONIALS.map((t) => (
-            <blockquote key={t.name} className="testimonial-card">
+          {TESTIMONIALS.map((t, i) => (
+            <blockquote
+              key={t.name}
+              className={`testimonial-card reveal reveal-delay-${(i % 3) + 1}`}
+            >
               <p style={{ fontSize: '0.9rem', color: 'var(--text-primary)', marginBottom: '0.9rem' }}>
                 “{t.quote}”
               </p>
@@ -638,28 +673,31 @@ export default function LoginPage() {
       </section>
 
       {/* 8. FAQ Section + Support CTA Card */}
-      <section id="faq" className="section-block">
+      <section id="faq" className="section-block reveal">
         <span className="section-kicker">Common Questions</span>
         <h2 className="section-heading" style={{ marginBottom: '1.25rem' }}>
           Frequently Asked Questions
         </h2>
         <div className="faq-layout">
           <div className="faq-list">
-            {FAQS.map((item, idx) => (
-              <div key={item.q} className="faq-item">
-                <button
-                  type="button"
-                  className="faq-trigger"
-                  onClick={() => setOpenFaq(openFaq === idx ? -1 : idx)}
-                >
-                  <span>{item.q}</span>
-                  <span className="mono" style={{ color: 'var(--teal-700)' }}>
-                    {openFaq === idx ? '−' : '+'}
-                  </span>
-                </button>
-                {openFaq === idx && <div className="faq-answer">{item.a}</div>}
-              </div>
-            ))}
+            {FAQS.map((item, idx) => {
+              const isOpen = openFaq === idx;
+              return (
+                <div key={item.q} className={`faq-item ${isOpen ? 'open' : ''}`}>
+                  <button
+                    type="button"
+                    className="faq-trigger"
+                    onClick={() => setOpenFaq(isOpen ? -1 : idx)}
+                  >
+                    <span>{item.q}</span>
+                    <span className="faq-icon mono">+</span>
+                  </button>
+                  <div className="faq-collapse">
+                    <div className="faq-answer">{item.a}</div>
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <aside className="card elevated-card">
@@ -679,12 +717,13 @@ export default function LoginPage() {
       </section>
 
       {/* 9. Final CTA Banner */}
-      <section className="cta-banner">
-        <div>
-          <h2 style={{ fontSize: '1.65rem', fontWeight: 800, marginBottom: '0.35rem' }}>
+      <section className="cta-banner reveal">
+        <div className="hero-orb hero-orb-1" />
+        <div style={{ position: 'relative', zIndex: 2 }}>
+          <h2 style={{ fontSize: '1.7rem', fontWeight: 800, marginBottom: '0.35rem' }}>
             Ready to Book Your Clinic Visit?
           </h2>
-          <p style={{ opacity: 0.9, fontSize: '0.94rem' }}>
+          <p style={{ opacity: 0.92, fontSize: '0.95rem' }}>
             Reserve an in-person or discounted video slot in seconds.
           </p>
         </div>
@@ -692,6 +731,7 @@ export default function LoginPage() {
           to={token ? '/book' : '/#auth-card'}
           onClick={handleBookOrSignIn}
           className="btn btn-light"
+          style={{ position: 'relative', zIndex: 2 }}
         >
           {token ? 'Open Booking Form' : 'Sign In & Book'}
         </Link>

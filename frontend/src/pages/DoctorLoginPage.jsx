@@ -42,7 +42,7 @@ export default function DoctorLoginPage() {
   };
 
   return (
-    <section className="auth-wrapper" style={{ marginTop: '1rem' }}>
+    <section className="auth-wrapper page-enter" style={{ marginTop: '1rem' }}>
       <div className="hero-panel">
         <div>
           <span className="hero-kicker">Third-Entity Clinic Operations</span>

@@ -94,7 +94,7 @@ export default function BookAppointmentPage() {
   };
 
   return (
-    <section>
+    <section className="page-enter">
       <div className="page-header">
         <div>
           <span className="section-kicker">Instant Slot Reservation</span>

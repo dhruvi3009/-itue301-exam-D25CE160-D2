@@ -168,7 +168,7 @@ export default function DoctorPanel() {
   });
 
   return (
-    <section>
+    <section className="page-enter">
       <div className="page-header">
         <div>
           <span className="section-kicker">Clinic Operations Console</span>

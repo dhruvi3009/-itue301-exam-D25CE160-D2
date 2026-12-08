@@ -105,7 +105,7 @@ export default function MyAppointmentsPage() {
   const completedCount = appointments.filter((a) => a.status === 'completed').length;
 
   return (
-    <section>
+    <section className="page-enter">
       <div className="page-header">
         <div>
           <span className="section-kicker">Patient Visit Tracker</span>
