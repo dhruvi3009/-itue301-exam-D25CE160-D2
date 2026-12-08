@@ -4,7 +4,8 @@
   "description": "MediSlot Clinic Appointment Booking System REST API",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "seed": "node seed.js"
   },
   "dependencies": {
     "bcrypt": "^5.1.1",

@@ -17,8 +17,9 @@ const NEXT_STATUS = {
 router.post('/', authGuard, authorize('patient'), validateAppointment, async (req, res, next) => {
   try {
     const { doctorId, timeSlot, visitType } = req.body;
-    const date = req.normalizedDate;
+    const date = req.normalizedDate; // Stored at midnight UTC
 
+    // (a) Check doctor exists and isAvailable
     const doctor = await Doctor.findById(doctorId);
     if (!doctor || !doctor.isAvailable) {
       return res.status(400).json({
@@ -27,13 +28,30 @@ router.post('/', authGuard, authorize('patient'), validateAppointment, async (re
       });
     }
 
+    // (b) Check for double-booked non-cancelled slot
+    const existingSlot = await Appointment.findOne({
+      doctorId,
+      date,
+      timeSlot,
+      status: { $ne: 'cancelled' },
+    });
+    if (existingSlot) {
+      return res.status(409).json({
+        success: false,
+        message: `Slot ${timeSlot} on ${date.toISOString().split('T')[0]} is already booked for ${doctor.name}.`,
+      });
+    }
+
+    // (c) Compute fee on server, ignoring any client-sent fee
     const fee =
       visitType === 'video'
         ? Math.round(doctor.consultationFee * 0.8)
         : doctor.consultationFee;
 
+    // (d) Generate unique appointmentNo
     const appointmentNo = `MS${Date.now()}${Math.floor(100 + Math.random() * 900)}`;
 
+    // (e) Save and return 201
     const appointment = await Appointment.create({
       appointmentNo,
       patientId: req.user.id,
@@ -70,7 +88,7 @@ router.get('/my', authGuard, authorize('patient'), async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/appointments/:id/cancel (Owner only)
+// PATCH /api/v1/appointments/:id/cancel (Owner only, allowed only when status === 'booked')
 router.patch('/:id/cancel', authGuard, async (req, res, next) => {
   try {
     const appointment = await Appointment.findById(req.params.id);
@@ -88,6 +106,13 @@ router.patch('/:id/cancel', authGuard, async (req, res, next) => {
       });
     }
 
+    if (appointment.status !== 'booked') {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot cancel an appointment with status '${appointment.status}'. Only 'booked' appointments can be cancelled.`,
+      });
+    }
+
     appointment.status = 'cancelled';
     await appointment.save();
     await appointment.populate('doctorId', 'name specialization');
@@ -101,7 +126,7 @@ router.patch('/:id/cancel', authGuard, async (req, res, next) => {
   }
 });
 
-// PATCH /api/v1/appointments/:id/status (Doctor)
+// PATCH /api/v1/appointments/:id/status (Doctor - forward-only lifecycle)
 router.patch('/:id/status', authGuard, authorize('doctor'), async (req, res, next) => {
   try {
     const appointment = await Appointment.findById(req.params.id);
@@ -112,15 +137,23 @@ router.patch('/:id/status', authGuard, authorize('doctor'), async (req, res, nex
       });
     }
 
-    const nextStatus = NEXT_STATUS[appointment.status];
-    if (!nextStatus) {
+    const expectedNext = NEXT_STATUS[appointment.status];
+    if (!expectedNext) {
       return res.status(400).json({
         success: false,
-        message: `Cannot advance status from '${appointment.status}'.`,
+        message: `Cannot transition appointment from '${appointment.status}'.`,
       });
     }
 
-    appointment.status = nextStatus;
+    const requestedStatus = req.body?.status;
+    if (requestedStatus !== undefined && requestedStatus !== expectedNext) {
+      return res.status(400).json({
+        success: false,
+        message: `Invalid transition from '${appointment.status}' to '${requestedStatus}'. Next allowed status is '${expectedNext}'.`,
+      });
+    }
+
+    appointment.status = expectedNext;
     await appointment.save();
 
     return res.status(200).json({

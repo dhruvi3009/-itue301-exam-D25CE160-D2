@@ -18,8 +18,12 @@ A full-stack clinic appointment scheduling and visit-tracking platform built wit
 ## Setup & Run Instructions
 
 ### 1. MongoDB Setup
-- Ensure MongoDB Community Server is running locally on `mongodb://localhost:27017` (default database name: `medislot`).
-- Seed the initial doctors (including at least one unavailable doctor) using the seed script in `/backend` (added in Task 4).
+- Ensure MongoDB Community Server is running locally on `mongodb://localhost:27017` (database: `medislot`).
+- Seed the initial doctors (3 available + 1 unavailable) and a doctor login (`doctor@medislot.in` / `Doctor@123`) using:
+  ```bash
+  cd backend
+  npm run seed
+  ```
 
 ### 2. Backend Setup (Tasks 3–5)
 ```bash
