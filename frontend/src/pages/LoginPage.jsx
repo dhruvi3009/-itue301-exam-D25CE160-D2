@@ -339,11 +339,11 @@ export default function LoginPage() {
               </div>
 
               <h2 className="page-title" style={{ fontSize: '1.45rem' }}>
-                {mode === 'login' ? 'Sign in to MediSlot' : 'Create Patient Account'}
+                {mode === 'login' ? 'Patient Sign In' : 'Create Patient Account'}
               </h2>
               <p className="page-subtitle" style={{ marginBottom: '1.15rem' }}>
                 {mode === 'login'
-                  ? 'Access patient booking or the doctor consultation console.'
+                  ? 'Sign in with your patient account to book and manage visits.'
                   : 'Register as a patient to book and track clinic appointments.'}
               </p>
 
@@ -428,6 +428,29 @@ export default function LoginPage() {
                     : 'Create Patient Account'}
                 </button>
               </form>
+
+              <div
+                style={{
+                  marginTop: '1.15rem',
+                  paddingTop: '0.9rem',
+                  borderTop: '1px solid var(--border)',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  fontSize: '0.84rem',
+                  color: 'var(--text-secondary)',
+                  flexWrap: 'wrap',
+                  gap: '0.5rem',
+                }}
+              >
+                <span>Are you a clinic doctor?</span>
+                <Link
+                  to="/doctor-login"
+                  style={{ color: 'var(--teal-700)', fontWeight: 700, textDecoration: 'none' }}
+                >
+                  Doctor Portal Sign In →
+                </Link>
+              </div>
             </>
           )}
         </div>

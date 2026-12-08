@@ -28,6 +28,11 @@ export default function NavBar() {
           <Link to="/" className={isActive('/')}>
             {token ? 'Home' : 'Sign In'}
           </Link>
+          {!token && (
+            <Link to="/doctor-login" className={isActive('/doctor-login')}>
+              Doctor Portal
+            </Link>
+          )}
           {token && (
             <>
               <Link to="/book" className={isActive('/book')}>

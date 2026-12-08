@@ -4,6 +4,7 @@ import NavBar from './components/NavBar';
 import ProtectedRoute from './components/ProtectedRoute';
 import { AuthProvider } from './context/AuthContext';
 import BookAppointmentPage from './pages/BookAppointmentPage';
+import DoctorLoginPage from './pages/DoctorLoginPage';
 import LoginPage from './pages/LoginPage';
 import MyAppointmentsPage from './pages/MyAppointmentsPage';
 
@@ -18,6 +19,7 @@ export default function App() {
           <main className="main-container">
             <Routes>
               <Route path="/" element={<LoginPage />} />
+              <Route path="/doctor-login" element={<DoctorLoginPage />} />
               <Route
                 path="/book"
                 element={

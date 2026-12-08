@@ -101,4 +101,60 @@ router.post('/login', async (req, res, next) => {
   }
 });
 
+// POST /api/v1/auth/doctor-login (Public - strictly enforces role === 'doctor')
+router.post('/doctor-login', async (req, res, next) => {
+  try {
+    const { email, password } = req.body || {};
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Email and password are required.',
+      });
+    }
+
+    const user = await User.findOne({ email: String(email).trim().toLowerCase() }).select('+password');
+    if (!user) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid doctor credentials.',
+      });
+    }
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid doctor credentials.',
+      });
+    }
+
+    if (user.role !== 'doctor') {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied. This portal is restricted to doctor accounts only.',
+      });
+    }
+
+    const token = jwt.sign(
+      { id: user._id.toString(), role: user.role },
+      process.env.JWT_SECRET,
+      { expiresIn: '1h' }
+    );
+
+    return res.status(200).json({
+      success: true,
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        role: user.role,
+      },
+    });
+  } catch (err) {
+    return next(err);
+  }
+});
+
 module.exports = router;
