@@ -173,6 +173,19 @@ export default function LoginPage() {
 
   const featuredDoctor = doctors.length > 0 ? doctors[slideIdx % doctors.length] : null;
 
+  const handleBookOrSignIn = (e) => {
+    if (token) return;
+    e.preventDefault();
+    const card = document.getElementById('auth-card');
+    if (card) {
+      card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+    const emailInput = document.getElementById('login-email');
+    if (emailInput) {
+      setTimeout(() => emailInput.focus(), 250);
+    }
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
@@ -513,7 +526,11 @@ export default function LoginPage() {
                 Live specialist availability fetched from the clinic directory.
               </p>
             </div>
-            <Link to={token ? '/book' : '/'} className="btn btn-outline btn-sm">
+            <Link
+              to={token ? '/book' : '/#auth-card'}
+              onClick={handleBookOrSignIn}
+              className="btn btn-outline btn-sm"
+            >
               Book Appointment →
             </Link>
           </div>
@@ -645,7 +662,11 @@ export default function LoginPage() {
             Reserve an in-person or discounted video slot in seconds.
           </p>
         </div>
-        <Link to={token ? '/book' : '/'} className="btn btn-light">
+        <Link
+          to={token ? '/book' : '/#auth-card'}
+          onClick={handleBookOrSignIn}
+          className="btn btn-light"
+        >
           {token ? 'Open Booking Form' : 'Sign In & Book'}
         </Link>
       </section>
