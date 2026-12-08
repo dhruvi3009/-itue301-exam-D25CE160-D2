@@ -101,14 +101,33 @@ export default function MyAppointmentsPage() {
       (visitTypeFilter === 'All' || a.visitType === visitTypeFilter)
   );
 
+  const upcomingCount = appointments.filter((a) => a.status === 'booked').length;
+  const completedCount = appointments.filter((a) => a.status === 'completed').length;
+
   return (
     <section>
       <div className="page-header">
         <div>
+          <span className="section-kicker">Patient Visit Tracker</span>
           <h1 className="page-title">My Appointments</h1>
           <p className="page-subtitle">
             Track upcoming consultations, visit modes, and cancellation eligibility.
           </p>
+        </div>
+      </div>
+
+      <div className="stats-strip">
+        <div className="stat-box">
+          <div className="stat-num mono">{appointments.length}</div>
+          <div className="stat-label">Total Appointments</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-num mono">{upcomingCount}</div>
+          <div className="stat-label">Active Booked Slots</div>
+        </div>
+        <div className="stat-box">
+          <div className="stat-num mono">{completedCount}</div>
+          <div className="stat-label">Completed Visits</div>
         </div>
       </div>
 

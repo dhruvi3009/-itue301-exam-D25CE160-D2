@@ -47,6 +47,9 @@ export default function App() {
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
+          <footer className="site-footer">
+            MediSlot Multi-Speciality Clinic · Morning Hours 09:00 – 12:30 · Built for ITUE301 Set B
+          </footer>
         </div>
       </BrowserRouter>
     </AuthProvider>

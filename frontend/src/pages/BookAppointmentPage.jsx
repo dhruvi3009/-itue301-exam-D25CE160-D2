@@ -97,6 +97,7 @@ export default function BookAppointmentPage() {
     <section>
       <div className="page-header">
         <div>
+          <span className="section-kicker">Instant Slot Reservation</span>
           <h1 className="page-title">Book an Appointment</h1>
           <p className="page-subtitle">
             Choose a specialist, preferred date, and 30-minute clinic slot.
@@ -104,13 +105,13 @@ export default function BookAppointmentPage() {
         </div>
       </div>
 
-      <div className="card elevated-card">
-        {loadingDoctors ? (
-          <div className="loader-box">Loading clinic specialists and consultation fees…</div>
-        ) : loadError ? (
-          <div className="alert alert-error">{loadError}</div>
-        ) : (
-          <>
+      {loadingDoctors ? (
+        <div className="card loader-box">Loading clinic specialists and consultation fees…</div>
+      ) : loadError ? (
+        <div className="alert alert-error">{loadError}</div>
+      ) : (
+        <div className="booking-layout">
+          <div className="card elevated-card">
             {bookingSuccess && (
               <div className="alert alert-success" style={{ marginBottom: '1.25rem' }}>
                 {bookingSuccess}
@@ -171,6 +172,18 @@ export default function BookAppointmentPage() {
                     </option>
                   ))}
                 </select>
+                <div className="slot-pills">
+                  {TIME_SLOTS.map((slot) => (
+                    <button
+                      key={slot}
+                      type="button"
+                      className={`slot-btn ${timeSlot === slot ? 'active' : ''}`}
+                      onClick={() => setTimeSlot(slot)}
+                    >
+                      {slot}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               <div className="field">
@@ -234,9 +247,56 @@ export default function BookAppointmentPage() {
                 </button>
               </div>
             </form>
-          </>
-        )}
-      </div>
+          </div>
+
+          <aside className="card">
+            <span className="section-kicker">Specialist Details</span>
+            {selectedDoctor ? (
+              <div style={{ display: 'grid', gap: '0.85rem' }}>
+                <div>
+                  <h2 style={{ fontSize: '1.2rem', fontWeight: 800 }}>{selectedDoctor.name}</h2>
+                  <p style={{ color: 'var(--teal-700)', fontWeight: 600, fontSize: '0.9rem' }}>
+                    {selectedDoctor.specialization}
+                  </p>
+                </div>
+
+                <div>
+                  <span
+                    className={`avail-pill ${
+                      selectedDoctor.isAvailable ? 'avail-on' : 'avail-off'
+                    }`}
+                  >
+                    {selectedDoctor.isAvailable
+                      ? 'Accepting Bookings'
+                      : 'Currently Unavailable'}
+                  </span>
+                </div>
+
+                <div className="appt-meta">
+                  <div className="meta-item">
+                    <span className="meta-label">In-Person Fee</span>
+                    <span className="meta-val mono">₹{selectedDoctor.consultationFee}</span>
+                  </div>
+                  <div className="meta-item">
+                    <span className="meta-label">Video Fee (80%)</span>
+                    <span className="meta-val mono">
+                      ₹{Math.round(selectedDoctor.consultationFee * 0.8)}
+                    </span>
+                  </div>
+                </div>
+
+                <p style={{ fontSize: '0.84rem', color: 'var(--text-secondary)' }}>
+                  Selected slot: <strong className="mono">{date}</strong> at{' '}
+                  <strong className="mono">{timeSlot}</strong>. Your booking is locked exclusively
+                  for you upon confirmation.
+                </p>
+              </div>
+            ) : (
+              <p style={{ color: 'var(--text-muted)' }}>No specialist selected.</p>
+            )}
+          </aside>
+        </div>
+      )}
     </section>
   );
 }
